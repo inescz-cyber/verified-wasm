@@ -8,3 +8,4 @@ pub mod BitOps64
 pub mod DivEnc
 pub mod SfiSibEncoderProofs
 pub mod DivI32U
+pub mod Utf8Name

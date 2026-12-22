@@ -414,6 +414,9 @@ pub fn decode_raw_module<'a>(bytes: &'a [u8], cfg: EngineConfig) -> Result<RawMo
                 sp = np;
                 let mut i: u32 = 0;
                 while i < count {
+                    if sp > sec_bytes.len() {
+                        return Err(DecodeErr::UnexpectedEof);
+                    }
                     let Some((name_vec, p_after_n)) = decode_name(sec_bytes, sp) else {
                         return Err(DecodeErr::InvalidUtf8Export);
                     };
