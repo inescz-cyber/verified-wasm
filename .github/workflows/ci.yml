@@ -129,7 +129,7 @@ jobs:
           sudo mkdir -p /opt/rattle
           sudo chown -R "$USER:$USER" /opt/rattle
 
-          DEFAULT_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/rattle-sdk-v1/rattle-sdk-linux-x86_64.tar.zst"
+          DEFAULT_URL="https://github.com/MuncleUscles/verified-wasm/releases/download/rattle-sdk-v1/rattle-sdk-linux-x86_64.tar.zst"
           SDK_URL="${RATTLE_SDK_TARBALL_URL:-$DEFAULT_URL}"
           ARCHIVE="${RUNNER_TEMP:-/tmp}/rattle-sdk-linux-x86_64.tar.zst"
           rm -f "$ARCHIVE"
