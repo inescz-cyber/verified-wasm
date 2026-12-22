@@ -71,7 +71,7 @@ length_map f (x ∷ xs) = ap suc (length_map f xs)
 pub length_drop : (raw : List ℕ) (pos : ℕ) → pos ≤ length raw → length (drop pos raw) ≡ length raw - pos
 length_drop [] zero _ = refl
 length_drop [] (suc pos) inside = absurd (omega only inside)
-length_drop (x ∷ raw) zero _ = refl
+length_drop (x ∷ raw) zero _ = grind
 length_drop (x ∷ raw) (suc pos) inside = length_drop raw pos (omega only inside)
 
 abbrev pub suffix : List ℕ → ℕ → List Byte
@@ -79,9 +79,7 @@ suffix raw pos = map (λ b. b # 8) (drop pos raw)
 
 pub suffix_next : (raw : List ℕ) (pos b : ℕ) → get_elem? raw pos ≡ some b
     → suffix raw pos ≡ b # 8 ∷ suffix raw (pos + 1)
-suffix_next raw pos b found =
-    let next : pos + 1 ≡ suc pos = omega in
-    rw (drop_here raw pos b found, next) refl
+suffix_next raw pos b found = grind only (drop_here raw pos b found)
 
 pub length_suffix : (raw : List ℕ) (pos : ℕ) → pos ≤ length raw
     → length (suffix raw pos) ≡ length raw - pos
@@ -125,10 +123,10 @@ at_last fuel rem raw pos b found small fits inside =
     (λ n next is. cc only (is, value, next_eq, inside),
      λ n tail is. cc only (is, value, next_eq))
 
-wrap : ℕ → Option (ℕ × List Byte) → Option (ℕ × List Byte)
+abbrev pub wrap : ℕ → Option (ℕ × List Byte) → Option (ℕ × List Byte)
 wrap b = elim [ none ↦ none | some (hi, tail) ↦ some (b % 128 + 128 * hi, tail) ]
 
-lift_at : ℕ → Option (ℕ × ℕ) → Option (ℕ × ℕ)
+abbrev pub lift_at : ℕ → Option (ℕ × ℕ) → Option (ℕ × ℕ)
 lift_at b = elim [ none ↦ none | some (hi, next) ↦ some (b % 128 + 128 * hi, next) ]
 
 pub step_at : (fuel rem : ℕ) (raw : List ℕ) (pos b : ℕ)
@@ -194,7 +192,7 @@ slice_next raw pos end b before found =
     rw (count, drop_here raw pos b found, next) refl
 
 pub slice_empty : (raw : List ℕ) (pos : ℕ) → take (pos - pos) (drop pos raw) ≡ []
-slice_empty raw pos = rw (omega only (pos ≡ pos)) refl
+slice_empty raw pos = let z : pos - pos ≡ 0 = omega in rw z refl
 
 -- Composition lemmas for decode_name branches.
 pub valid_some : (raw : List ℕ) (pos len next : ℕ)
@@ -203,7 +201,7 @@ pub valid_some : (raw : List ℕ) (pos len next : ℕ)
     → utf8_valid (take len (drop next raw)) ≡ true
     → ValidUtf8NameSlice raw pos (some (take len (drop next raw), next + len))
 valid_some raw pos len next at fits valid =
-    let (tail, decoded, next_eq, after, inside) = at.0 len next refl in
+    let witness = at.0 len next refl in let tail = witness.0 in let decoded = witness.1.0 in let next_eq = witness.1.1.0 in let after = witness.1.1.1.0 in let inside = witness.1.1.1.1 in
     let tail_len : length tail ≡ length raw - next = omega only (next_eq, inside) in
     (λ name nxt is.
        (len, tail, decoded, cc only is, cc only (is, next_eq), omega only (fits, tail_len), cc only (is, valid)),
@@ -223,7 +221,7 @@ pub valid_none_len : (raw : List ℕ) (pos len next : ℕ)
     → length raw - next < len
     → ValidUtf8NameSlice raw pos none
 valid_none_len raw pos len next at over =
-    let (tail, decoded, next_eq, after, inside) = at.0 len next refl in
+    let witness = at.0 len next refl in let tail = witness.0 in let decoded = witness.1.0 in let next_eq = witness.1.1.0 in let after = witness.1.1.1.0 in let inside = witness.1.1.1.1 in
     let tail_len : length tail ≡ length raw - next = omega only (next_eq, inside) in
     (λ name nxt is. absurd (cc only is),
      λ len2 tail2 decoded2 fits2 valid2. absurd (omega only (decoded, decoded2, tail_len, over, fits2)),
@@ -235,14 +233,15 @@ pub valid_none_utf8 : (raw : List ℕ) (pos len next : ℕ)
     → utf8_valid (take len (drop next raw)) ≡ false
     → ValidUtf8NameSlice raw pos none
 valid_none_utf8 raw pos len next at fits invalid =
-    let (tail, decoded, next_eq, after, inside) = at.0 len next refl in
+    let witness = at.0 len next refl in let tail = witness.0 in let decoded = witness.1.0 in let next_eq = witness.1.1.0 in let after = witness.1.1.1.0 in let inside = witness.1.1.1.1 in
     let tail_len : length tail ≡ length raw - next = omega only (next_eq, inside) in
     (λ name nxt is. absurd (cc only is),
      λ len2 tail2 decoded2 fits2 valid2. absurd (cc only (decoded, decoded2, next_eq, invalid, valid2)),
      λ is len2 tail2 decoded2. inr (cc only (decoded, decoded2, next_eq, invalid)))
 
 pub drop_all : (raw : List ℕ) (pos : ℕ) → length raw ≤ pos → drop pos raw ≡ []
-drop_all [] pos _ = refl
+drop_all [] zero _ = refl
+drop_all [] (suc pos) _ = refl
 drop_all (x ∷ raw) zero beyond = absurd (omega only beyond)
 drop_all (x ∷ raw) (suc pos) beyond = drop_all raw pos (omega only beyond)
 
@@ -320,3 +319,76 @@ decoder-uleb_at-returns-clause-exact it =
               (rw (suffix_next raw pos b it.element-bytes.is)
                 (next_byte (it.args.fuel - 1) rem b (suffix raw (pos + 1)) it.if-b-lt128.is it.ranges-b.b it.if-rem-le7.is)))
     ])
+
+-- Goal answers: utf8_step branches
+pub decoder-utf8_step-returns-then-hi-b : needs.decoder-utf8_step-returns-then-hi-b-goal
+decoder-utf8_step-returns-then-hi-b it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.if-hi-b.is))
+
+pub decoder-utf8_step-returns-then-need-ne0 : needs.decoder-utf8_step-returns-then-need-ne0-goal
+decoder-utf8_step-returns-then-need-ne0 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.utf8_step.ensures))
+
+pub decoder-utf8_step-returns-then-b-lt128 : needs.decoder-utf8_step-returns-then-b-lt128-goal
+decoder-utf8_step-returns-then-b-lt128 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.if-b-lt128.is, it.utf8_step-then-b-lt128.ensures))
+
+pub decoder-utf8_step-returns-then-b-le223 : needs.decoder-utf8_step-returns-then-b-le223-goal
+decoder-utf8_step-returns-then-b-le223 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.if-b-lt128.is, it.utf8_step-then-b-le223.ensures))
+
+pub decoder-utf8_step-returns-then-b-eq224 : needs.decoder-utf8_step-returns-then-b-eq224-goal
+decoder-utf8_step-returns-then-b-eq224 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.utf8_step-then-b-eq224.ensures))
+
+pub decoder-utf8_step-returns-then-b-le236 : needs.decoder-utf8_step-returns-then-b-le236-goal
+decoder-utf8_step-returns-then-b-le236 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.utf8_step-then-b-le236.ensures))
+
+pub decoder-utf8_step-returns-then-b-eq237 : needs.decoder-utf8_step-returns-then-b-eq237-goal
+decoder-utf8_step-returns-then-b-eq237 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.utf8_step-then-b-eq237.ensures))
+
+pub decoder-utf8_step-returns-then-b-le239 : needs.decoder-utf8_step-returns-then-b-le239-goal
+decoder-utf8_step-returns-then-b-le239 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.utf8_step-then-b-le239.ensures))
+
+pub decoder-utf8_step-returns-then-b-eq240 : needs.decoder-utf8_step-returns-then-b-eq240-goal
+decoder-utf8_step-returns-then-b-eq240 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.utf8_step-then-b-eq240.ensures))
+
+pub decoder-utf8_step-returns-then-b-le243 : needs.decoder-utf8_step-returns-then-b-le243-goal
+decoder-utf8_step-returns-then-b-le243 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.utf8_step-then-b-le243.ensures))
+
+pub decoder-utf8_step-returns-then-b-eq244 : needs.decoder-utf8_step-returns-then-b-eq244-goal
+decoder-utf8_step-returns-then-b-eq244 it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind (it.if-need-ne0.is, it.utf8_step-then-b-eq244.ensures))
+
+pub decoder-utf8_step-returns : needs.decoder-utf8_step-returns-goal
+decoder-utf8_step-returns it =
+    rw (slice_next it.args.bytes.now it.args.pos it.args.end it.element-bytes.value
+      (omega only (it.requires.0, it.if-pos-end.is)) it.element-bytes.is)
+      (grind it.if-need-ne0.is)
