@@ -1,36 +1,36 @@
 -- Well-formed UTF-8 (RFC 3629) one-byte DFA shared by name decoding.
-from RattleGenerated.Prelude use Bool, List, cond, eqb, false, leb, ltb, true, ◌&&◌, ◌-◌, ◌∷◌
-from Prim.Native.Nat use ℕ
+from X86.Base.Prelude use ◌<ᵇ◌, ◌≤ᵇ◌
+from X86.Init use
+    Bool, List, Nat, [], eqNat, false, if◌then◌else◌, ◌&&◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌
 
 -- Well-formed UTF-8 (RFC 3629): one-byte DFA, state (need, lo, hi) is the
 -- remaining continuation count and the range allowed for the next byte.
 -- Special second-byte ranges reject overlong forms (E0/F0), surrogates
 -- (ED A0..BF) and values above U+10FFFF (F4 90..BF, F5..FF).
-abbrev pub in_rng : ℕ → ℕ → ℕ → Bool
-in_rng lo hi b = leb lo b && leb b hi
+abbrev pub in_rng : Nat → Nat → Nat → Bool
+in_rng lo hi b = (lo ≤ᵇ b) && (b ≤ᵇ hi)
 
-abbrev pub utf8_go : ℕ → ℕ → ℕ → List ℕ → Bool
-utf8_go need lo hi [] = eqb need 0
+abbrev pub utf8_go : Nat → Nat → Nat → List Nat → Bool
+utf8_go need lo hi [] = eqNat need 0
 utf8_go need lo hi (b ∷ rest) =
-    cond (eqb need 0)
-      (cond (ltb b 128) (utf8_go 0 128 191 rest)
-      (cond (in_rng 194 223 b) (utf8_go 1 128 191 rest)
-      (cond (eqb b 224) (utf8_go 2 160 191 rest)
-      (cond (in_rng 225 236 b) (utf8_go 2 128 191 rest)
-      (cond (eqb b 237) (utf8_go 2 128 159 rest)
-      (cond (in_rng 238 239 b) (utf8_go 2 128 191 rest)
-      (cond (eqb b 240) (utf8_go 3 144 191 rest)
-      (cond (in_rng 241 243 b) (utf8_go 3 128 191 rest)
-      (cond (eqb b 244) (utf8_go 3 128 143 rest)
-        false)))))))))
-      (cond (in_rng lo hi b) (utf8_go (need - 1) 128 191 rest) false)
+    if eqNat need 0 then
+      if b <ᵇ 128 then utf8_go 0 128 191 rest
+      else if in_rng 194 223 b then utf8_go 1 128 191 rest
+      else if eqNat b 224 then utf8_go 2 160 191 rest
+      else if in_rng 225 236 b then utf8_go 2 128 191 rest
+      else if eqNat b 237 then utf8_go 2 128 159 rest
+      else if in_rng 238 239 b then utf8_go 2 128 191 rest
+      else if eqNat b 240 then utf8_go 3 144 191 rest
+      else if in_rng 241 243 b then utf8_go 3 128 191 rest
+      else if eqNat b 244 then utf8_go 3 128 143 rest
+      else false
+    else if in_rng lo hi b then utf8_go (need - 1) 128 191 rest
+    else false
 
-abbrev pub utf8_valid : List ℕ → Bool
+abbrev pub utf8_valid : List Nat → Bool
 utf8_valid xs = utf8_go 0 128 191 xs
 
 -- An ASCII byte keeps the DFA in the ground state for the remaining bytes.
-pub utf8_go_ascii : (b : ℕ) (rest : List ℕ) (lo hi : ℕ)
+pub utf8_go_ascii : (b : Nat) (rest : List Nat) (lo hi : Nat)
   → b < 128 → utf8_go 0 lo hi (b ∷ rest) ≡ utf8_go 0 128 191 rest
-utf8_go_ascii b rest lo hi small =
-  let inb : leb lo b && leb b hi ≡ cond (ltb b 128) true false = grind only small in
-  grind only (small, inb)
+utf8_go_ascii b rest lo hi small = grind only small
