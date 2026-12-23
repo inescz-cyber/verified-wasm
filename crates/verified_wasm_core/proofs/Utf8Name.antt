@@ -4,8 +4,8 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌
 use Rattle.verified_wasm_core.crate.needs {𝓁} as needs
 from Rattle.verified_wasm_core.crate.proofs.invariants use decoder-decode_name as decode_name_invariants
 from Rattle.verified_wasm_core.specs.Utf8Name use UlebAt, ValidUtf8NameSlice
-from VerifiedWasmLemmas.Utf8Dfa use ug as ug, uv as uv, uga as uga
-from VerifiedWasmSpec.Validation use du32 as du32, dub as dub
+from VerifiedWasmLemmas.Utf8Dfa use utf8_go as ug, utf8_valid as uv, utf8_go_ascii as uga
+from VerifiedWasmSpec.Validation use decode_uleb32 as du32, decode_uleb_bounded as dub
 from X86.Base.Bits use Byte
 from X86.Init use List, Option, [], none, some, ◌#◌, ◌∷◌
 use X86.Std.BitVec
