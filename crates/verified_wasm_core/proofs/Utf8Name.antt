@@ -52,11 +52,11 @@ len_drop [] (suc pos) ins = absurd (omega only ins)
 len_drop (x ∷ raw) zero _ = grind
 len_drop (x ∷ raw) (suc pos) ins = len_drop raw pos (omega only ins) ∙ omega only ins
 abbrev pub suffix : List ℕ → ℕ → List Byte
-suffix raw pos = map (λ b. b # 8) (drop pos raw)
+suffix raw pos = map (λ b.b # 8) (drop pos raw)
 pub suf_next : (raw : List ℕ) (pos b : ℕ) → get_elem? raw pos ≡ some b → suffix raw pos ≡ b # 8 ∷ suffix raw (pos + 1)
 suf_next raw pos b fnd = grind only(drop_here raw pos b fnd)
 pub length_suffix : (raw : List ℕ) (pos : ℕ) → pos ≤ lg raw → lg (suffix raw pos) ≡ lg raw - pos
-length_suffix raw pos ins = lmap (λ b. b # 8) (drop pos raw) ∙ len_drop raw pos ins
+length_suffix raw pos ins = lmap (λ b.b # 8) (drop pos raw) ∙ len_drop raw pos ins
 pub a_none : (fuel rem : ℕ) (raw : List ℕ) (pos : ℕ) → dub fuel rem (suffix raw pos) ≡ none → UlebAt fuel rem raw pos none
 a_none fuel rem raw pos fails =
   (λ n next is. absurd (cc only is),λ n tail is. absurd (cc only(is,fails)))
@@ -142,8 +142,9 @@ pub v_some : (raw : List ℕ) (pos len next : ℕ) → UlebAt 5 32 raw pos (some
 unfolding du32
 v_some raw pos len next at fits valid =
   let (tail,dec,neq,aft,ins) = at.0 len next refl in let leq : lg tail ≡ lg (at.0 len next refl).0 = refl in let tlen : lg tail ≡ lg raw - next = omega only(neq,aft,ins,leq) in (λ name nxt is.
-   let d = dsfx 5 32 (map (λ b. b # 8) (drop pos raw)) len tail dec in let k = d.0 in let teq = d.1.0 in let kle = d.1.1 in
-   let kl : lg tail ≡ lg raw - pos - k = grind only(teq,lmap,len_drop,aft,ins,kle,neq) in
+   let (k,teq,kle) = dsfx 5 32 (map (λ b.b # 8) (drop pos raw)) len tail dec in
+   let mlen : lg (map (λ b.b # 8) (drop pos raw)) ≡ lg raw - pos = grind only(lmap,len_drop,ins,aft) in
+   let kl : lg tail ≡ lg raw - pos - k = grind only(teq,mlen,len_drop k (map (λ b.b # 8) (drop pos raw)) kle) in
    let ke : k ≡ next - pos = omega only(tlen,kl,aft,ins,kle) in
    let nl : lg name ≡ len = grind only(is,fits,ltake,len_drop,ins) in
    cc only(is,dec,teq,ke,nl),λ name nxt l2 t2 is dec2. grind only(is,dec,dec2,neq,tlen,fits,ltake,len_drop),λ name nxt l2 t2 is dec2. cc only(is,dec,dec2,neq),λ name nxt l2 t2 is dec2. cc only(is,dec,dec2,neq),
@@ -240,7 +241,7 @@ tk_next [] (suc next) i b fnd = absurd (grind only fnd)
 tk_next (x ∷ raw) (suc next) i b fnd =
   let step : suc next + i ≡ suc (next + i) = omega in tk_next raw next i b (rw step at fnd)
 pub inv_ref : Type 0
-inv_ref = let proofs = record { Invariants = dni {𝓁} } in proofs.Invariants
+inv_ref = let proofs : { Invariants : Type 0 } = record { Invariants = dni {𝓁} } in proofs.Invariants
 pub decoder-decode_name-loop-i-preserved : needs.decoder-decode_name-loop-i-preserved-goal
 decoder-decode_name-loop-i-preserved it =
   let inv = it.loop-i.invariant in let i_suc : it.i.result ≡ suc it.loop-i.i = omega only it.i.is in (cc only(it.push.ensures.value,inv.0,tk_next it.args.bytes.now it.in-Some.field-0.1 it.loop-i.i it.element-bytes.value it.element-bytes.is,i_suc),omega only(it.loop-i-test.is,it.i.is),inv.2)
