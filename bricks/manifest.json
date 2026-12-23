@@ -1195,7 +1195,7 @@
         "s1-leb128-u32"
       ],
       "upstream_reuse_royalty_bps": 2000,
-      "status": "open_bounty",
+      "status": "proved_swarm",
       "rattle_signature": "pub fn decode_name(bytes: &[u8], pos: usize) -> Option<(Vec<u8>, usize)>",
       "requires": "pos \u2264 length bytes.now",
       "ensures": "ValidUtf8NameSlice bytes.now pos result",
@@ -1213,7 +1213,7 @@
       "socket_id": "socket::s1-utf8-export-name",
       "compile_against": "socket_contract_only",
       "hour1_unlocked": true,
-      "spine_status": "UNVERIFIED_STUB",
+      "spine_status": "PROVED_RATTLE_ANTT",
       "shared_lemma_royalty_bps": 2000,
       "recommended_lemmas": [
         "VerifiedWasmLemmas.Leb128Bits"
@@ -1236,7 +1236,7 @@
         "clean_code_supersede_enabled": true
       },
       "lifecycle": {
-        "active_layer": "impl",
+        "active_layer": "optimise",
         "def": {
           "status": "sealed_day0",
           "author": "day0-spec",
@@ -1244,12 +1244,12 @@
           "refutation_eligible": true
         },
         "impl": {
-          "status": "OPEN_IMPL",
-          "author": null,
-          "module": null
+          "status": "proved_swarm",
+          "author": "inescz-cyber",
+          "module": "crates/verified_wasm_core/src/decoder.rt"
         },
         "optimise": {
-          "status": "LOCKED_UNTIL_IMPL",
+          "status": "OPEN_OPTIMISE",
           "kind": "socket_ratchet",
           "stage_id": "wasm-core20-x86-64-universal-9w-v2",
           "current_rung": 0,
@@ -1278,7 +1278,7 @@
       "royalty_chain": {
         "cross_layer_royalty_bps": 2000,
         "def_author": "day0-spec",
-        "impl_author": null,
+        "impl_author": "inescz-cyber",
         "lemma_modules": [
           "VerifiedWasmLemmas.Leb128Bits"
         ],
