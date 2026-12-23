@@ -2,7 +2,7 @@ from RattleGenerated.Prelude use ThisTarget,◌++◌
 mod Utf8Name {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc,zero,ℕ,◌%◌,◌*◌,◌+◌,◌-◌,◌/◌,◌<◌,◌^◌,◌≤◌
 use Rattle.verified_wasm_core.crate.needs {𝓁} as needs
-from Rattle.verified_wasm_core.crate.proofs.Invariants use decoder-decode_name as dni
+from Rattle.verified_wasm_core.crate.invariants use decoder-decode_name as proofs.Invariants
 from Rattle.verified_wasm_core.specs.Utf8Name use UlebAt,ValidUtf8NameSlice
 from VerifiedWasmLemmas.Utf8Dfa use utf8_go as ug,utf8_valid as uv,utf8_go_ascii as uga
 from VerifiedWasmSpec.Validation use decode_uleb32 as du32,decode_uleb_bounded as dub
@@ -240,7 +240,7 @@ tk_next [] (suc next) i b fnd = absurd (grind only fnd)
 tk_next (x ∷ raw) (suc next) i b fnd =
   let step : suc next + i ≡ suc (next + i) = omega in tk_next raw next i b (rw step at fnd)
 pub inv_ref : Type 0
-inv_ref = dni {𝓁}
+inv_ref = proofs.Invariants {𝓁}
 pub decoder-decode_name-loop-i-preserved : needs.decoder-decode_name-loop-i-preserved-goal
 decoder-decode_name-loop-i-preserved it =
   let inv = it.loop-i.invariant in let i_suc : it.i.result ≡ suc it.loop-i.i = omega only it.i.is in (cc only(it.push.ensures.value,inv.0,tk_next it.args.bytes.now it.in-Some.field-0.1 it.loop-i.i it.element-bytes.value it.element-bytes.is,i_suc),omega only(it.loop-i-test.is,it.i.is),inv.2)
