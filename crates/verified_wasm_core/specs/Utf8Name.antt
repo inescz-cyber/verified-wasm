@@ -4,7 +4,7 @@
 -- for the ULEB128 u32 length prefix, biconditional on Some and None.
 from Prim.Native.Nat use ℕ
 from RattleGenerated.Prelude use
-    Bool, List, None, Option, Some, [], cond, drop, eqb, false, leb, length, ltb, take, true,
+    Bool, List, None, Option, Some, [], drop, false, length, take, true,
     ◌&&◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌∷◌, ◌⊎◌
 from VerifiedWasmSpec.Validation use decode_uleb32, decode_uleb_bounded
 from X86.Base.Bits use Byte
@@ -33,14 +33,18 @@ abbrev pub ValidUtf8NameSlice :
 ValidUtf8NameSlice raw pos result =
     ((name : List ℕ) (next : ℕ) → result ≡ Some (name, next)
       → decode_uleb32 (map (λ b. b # 8) (drop pos raw))
-          ≡ some (length name, map (λ b. b # 8) (drop (next - length name) raw)))
-    × ((name : List ℕ) (next : ℕ) → result ≡ Some (name, next)
-      → decode_uleb32 (map (λ b. b # 8) (drop pos raw))
-          ≡ some (length name, map (λ b. b # 8) (drop (next - length name) raw))
-      → name ≡ take (length name) (drop (next - length name) raw))
-    × ((name : List ℕ) (next : ℕ) → result ≡ Some (name, next)
-      → decode_uleb32 (map (λ b. b # 8) (drop pos raw))
-          ≡ some (length name, map (λ b. b # 8) (drop (next - length name) raw))
+          ≡ some (length name, drop (next - pos) (map (λ b. b # 8) (drop pos raw))))
+    × ((name : List ℕ) (next len : ℕ) (tail : List Byte) → result ≡ Some (name, next)
+      → decode_uleb32 (map (λ b. b # 8) (drop pos raw)) ≡ some (len, tail)
+      → length name ≡ len)
+    × ((name : List ℕ) (next len : ℕ) (tail : List Byte) → result ≡ Some (name, next)
+      → decode_uleb32 (map (λ b. b # 8) (drop pos raw)) ≡ some (len, tail)
+      → next ≡ length raw - length tail + len)
+    × ((name : List ℕ) (next len : ℕ) (tail : List Byte) → result ≡ Some (name, next)
+      → decode_uleb32 (map (λ b. b # 8) (drop pos raw)) ≡ some (len, tail)
+      → name ≡ take len (drop (length raw - length tail) raw))
+    × ((name : List ℕ) (next len : ℕ) (tail : List Byte) → result ≡ Some (name, next)
+      → decode_uleb32 (map (λ b. b # 8) (drop pos raw)) ≡ some (len, tail)
       → VerifiedWasmLemmas.Utf8Dfa.utf8_valid name ≡ true)
     × ((len : ℕ) (tail : List Byte)
       → decode_uleb32 (map (λ b. b # 8) (drop pos raw)) ≡ some (len, tail)
