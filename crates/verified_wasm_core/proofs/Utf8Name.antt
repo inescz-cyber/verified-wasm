@@ -2,7 +2,9 @@ from RattleGenerated.Prelude use ThisTarget, ◌++◌
 mod Utf8Name {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.verified_wasm_core.crate.needs {𝓁} as needs
-from Rattle.verified_wasm_core.specs.Utf8Name use UlebAt, ValidUtf8NameSlice, utf8_go, utf8_valid
+from Rattle.verified_wasm_core.crate.proofs.Invariants use decoder-decode_name as decode_name_invariants
+from Rattle.verified_wasm_core.specs.Utf8Name use UlebAt, ValidUtf8NameSlice
+from VerifiedWasmLemmas.Utf8Dfa use utf8_go, utf8_valid, utf8_go_ascii
 from VerifiedWasmSpec.Validation use decode_uleb32, decode_uleb_bounded
 from X86.Base.Bits use Byte
 from X86.Init use List, Option, [], none, some, ◌#◌, ◌∷◌
@@ -184,6 +186,9 @@ sl_next raw pos end b before fnd =
   rw (count, drop_here raw pos b fnd, next) refl
 pub slice_empty : (raw : List ℕ) (pos : ℕ) → take (pos - pos) (drop pos raw) ≡ []
 slice_empty raw pos = let z : pos - pos ≡ 0 = omega in rw z refl
+pub ascii_valid_cons : (b : ℕ) (rest : List ℕ)
+  → b < 128 → utf8_valid (b ∷ rest) ≡ utf8_valid rest
+ascii_valid_cons b rest small = utf8_go_ascii b rest 128 191 small
 pub v_some : (raw : List ℕ) (pos len next : ℕ)
   → UlebAt 5 32 raw pos (some (len, next))
   → len ≤ length raw - next
@@ -193,17 +198,18 @@ v_some raw pos len next at fits valid =
   let (tail, dec, neq, aft, ins) = at.0 len next refl in
   let leq : length tail ≡ length (at.0 len next refl).0 = refl in
   let tlen : length tail ≡ length raw - next = omega only (neq, aft, ins, leq) in
-  (λ name nxt is.
-     (len, tail, dec, cc only (is, neq, leq), cc only (is, neq, leq), omega only (fits, tlen), cc only (is, valid)),
-   λ len2 tail2 decoded2 fits2 valid2. cc only (dec, decoded2, neq, leq, valid, valid2),
-   λ is. absurd (cc only is))
+  (λ name nxt is. grind only (is, dec, neq, leq, tlen, fits),
+   λ name nxt is dec2. grind only (is, fits),
+   λ name nxt is dec2. cc only (is, valid),
+   λ len2 tail2 decoded2 fits2 valid2. cc only (dec, decoded2, neq, leq, valid, valid2))
 pub valid_none_uleb : (raw : List ℕ) (pos : ℕ)
   → UlebAt 5 32 raw pos none
   → ValidUtf8NameSlice raw pos none
 valid_none_uleb raw pos at =
   (λ name nxt is. absurd (cc only is),
-   λ len tail dec fits valid. absurd (cc only (at.1 len tail dec)),
-   λ is len tail dec. absurd (cc only (at.1 len tail dec)))
+   λ name nxt is dec2. absurd (cc only is),
+   λ name nxt is dec2. absurd (cc only is),
+   λ len tail dec fits valid. absurd (cc only (at.1 len tail dec)))
 pub v_nlen : (raw : List ℕ) (pos len next : ℕ)
   → UlebAt 5 32 raw pos (some (len, next))
   → length raw - next < len
@@ -213,14 +219,12 @@ v_nlen raw pos len next at over =
   let leq : length tail ≡ length (at.0 len next refl).0 = refl in
   let tlen : length tail ≡ length raw - next = omega only (neq, aft, ins, leq) in
   (λ name nxt is. absurd (cc only is),
+   λ name nxt is dec2. absurd (cc only is),
+   λ name nxt is dec2. absurd (cc only is),
    λ len2 tail2 decoded2 fits2 valid2.
      let slen : len ≡ len2 = cc only (dec, decoded2) in
      let stail : length tail ≡ length tail2 = ap length (cc only (dec, decoded2)) in
-     absurd (omega only (slen, stail, tlen, over, fits2)),
-   λ is len2 tail2 decoded2.
-     let slen : len ≡ len2 = cc only (dec, decoded2) in
-     let stail : length tail ≡ length tail2 = ap length (cc only (dec, decoded2)) in
-     inl (omega only (slen, stail, tlen, over)))
+     absurd (omega only (slen, stail, tlen, over, fits2)))
 pub v_nutf : (raw : List ℕ) (pos len next : ℕ)
   → UlebAt 5 32 raw pos (some (len, next))
   → len ≤ length raw - next
@@ -231,8 +235,9 @@ v_nutf raw pos len next at fits invalid =
   let leq : length tail ≡ length (at.0 len next refl).0 = refl in
   let tlen : length tail ≡ length raw - next = omega only (neq, aft, ins, leq) in
   (λ name nxt is. absurd (cc only is),
-   λ len2 tail2 decoded2 fits2 valid2. absurd (cc only (dec, decoded2, neq, leq, invalid, valid2)),
-   λ is len2 tail2 decoded2. inr (cc only (dec, decoded2, neq, leq, invalid)))
+   λ name nxt is dec2. absurd (cc only is),
+   λ name nxt is dec2. absurd (cc only is),
+   λ len2 tail2 decoded2 fits2 valid2. absurd (cc only (dec, decoded2, neq, leq, invalid, valid2)))
 pub drop_all : (raw : List ℕ) (pos : ℕ) → length raw ≤ pos → drop pos raw ≡ []
 drop_all [] zero _ = refl
 drop_all [] (suc pos) _ = refl

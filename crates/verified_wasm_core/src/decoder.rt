@@ -10,7 +10,8 @@ use crate::types::{
     MemLimits, ValType,
 };
 
-ghost { from Rattle.verified_wasm_core.specs.Utf8Name use UlebAt, ValidUtf8NameSlice, utf8_go };
+ghost { from Rattle.verified_wasm_core.specs.Utf8Name use UlebAt, ValidUtf8NameSlice };
+ghost { from VerifiedWasmLemmas.Utf8Dfa use utf8_go };
 
 #[derive(Drop)]
 pub struct RawCodeBody<'a> {

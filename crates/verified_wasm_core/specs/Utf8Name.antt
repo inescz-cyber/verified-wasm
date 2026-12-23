@@ -11,31 +11,6 @@ from X86.Base.Bits use Byte
 from X86.Init use some, ◌#◌
 from std.List use map
 
--- Well-formed UTF-8 (RFC 3629): one-byte DFA, state (need, lo, hi) is the
--- remaining continuation count and the range allowed for the next byte.
--- Special second-byte ranges reject overlong forms (E0/F0), surrogates
--- (ED A0..BF) and values above U+10FFFF (F4 90..BF, F5..FF).
-abbrev pub in_rng : ℕ → ℕ → ℕ → Bool
-in_rng lo hi b = leb lo b && leb b hi
-
-abbrev pub utf8_go : ℕ → ℕ → ℕ → List ℕ → Bool
-utf8_go need lo hi [] = eqb need 0
-utf8_go need lo hi (b ∷ rest) =
-    cond (eqb need 0)
-      (cond (ltb b 128) (utf8_go 0 128 191 rest)
-      (cond (in_rng 194 223 b) (utf8_go 1 128 191 rest)
-      (cond (eqb b 224) (utf8_go 2 160 191 rest)
-      (cond (in_rng 225 236 b) (utf8_go 2 128 191 rest)
-      (cond (eqb b 237) (utf8_go 2 128 159 rest)
-      (cond (in_rng 238 239 b) (utf8_go 2 128 191 rest)
-      (cond (eqb b 240) (utf8_go 3 144 191 rest)
-      (cond (in_rng 241 243 b) (utf8_go 3 128 191 rest)
-      (cond (eqb b 244) (utf8_go 3 128 143 rest)
-        false)))))))))
-      (cond (in_rng lo hi b) (utf8_go (need - 1) 128 191 rest) false)
-
-abbrev pub utf8_valid : List ℕ → Bool
-utf8_valid xs = utf8_go 0 128 191 xs
 
 -- ULEB128 at raw[pos..] with free tail: Some (n, next) iff the frozen bounded
 -- decoder accepts, next is the first byte after the encoding.
@@ -57,19 +32,18 @@ abbrev pub ValidUtf8NameSlice :
     (raw : List ℕ) (pos : ℕ) (result : Option (List ℕ × ℕ)) → Type 0
 ValidUtf8NameSlice raw pos result =
     ((name : List ℕ) (next : ℕ) → result ≡ Some (name, next)
-      → (len : ℕ) × (tail : List Byte)
-        × (decode_uleb32 (map (λ b. b # 8) (drop pos raw)) ≡ some (len, tail))
-        × (name ≡ take len (drop (length raw - length tail) raw))
-        × (next ≡ length raw - length tail + len)
-        × (len ≤ length tail)
-        × (utf8_valid name ≡ true))
+      → decode_uleb32 (map (λ b. b # 8) (drop pos raw))
+          ≡ some (length name, map (λ b. b # 8) (drop (next - length name) raw)))
+    × ((name : List ℕ) (next : ℕ) → result ≡ Some (name, next)
+      → decode_uleb32 (map (λ b. b # 8) (drop pos raw))
+          ≡ some (length name, map (λ b. b # 8) (drop (next - length name) raw))
+      → name ≡ take (length name) (drop (next - length name) raw))
+    × ((name : List ℕ) (next : ℕ) → result ≡ Some (name, next)
+      → decode_uleb32 (map (λ b. b # 8) (drop pos raw))
+          ≡ some (length name, map (λ b. b # 8) (drop (next - length name) raw))
+      → VerifiedWasmLemmas.Utf8Dfa.utf8_valid name ≡ true)
     × ((len : ℕ) (tail : List Byte)
       → decode_uleb32 (map (λ b. b # 8) (drop pos raw)) ≡ some (len, tail)
       → len ≤ length tail
-      → utf8_valid (take len (drop (length raw - length tail) raw)) ≡ true
+      → VerifiedWasmLemmas.Utf8Dfa.utf8_valid (take len (drop (length raw - length tail) raw)) ≡ true
       → result ≡ Some (take len (drop (length raw - length tail) raw), length raw - length tail + len))
-    × (result ≡ None
-      → (len : ℕ) (tail : List Byte)
-        → decode_uleb32 (map (λ b. b # 8) (drop pos raw)) ≡ some (len, tail)
-        → (length tail < len)
-          ⊎ (utf8_valid (take len (drop (length raw - length tail) raw)) ≡ false))

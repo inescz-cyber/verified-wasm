@@ -1280,7 +1280,8 @@
         "def_author": "day0-spec",
         "impl_author": "inescz-cyber",
         "lemma_modules": [
-          "VerifiedWasmLemmas.Leb128Bits"
+          "VerifiedWasmLemmas.Leb128Bits",
+          "VerifiedWasmLemmas.Utf8Dfa"
         ],
         "optimise_rung_authors": []
       }

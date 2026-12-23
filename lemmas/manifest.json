@@ -35,6 +35,14 @@
       "author": "day0-core",
       "status": "proved_day0",
       "exports": ["two_step_fuel_decrease", "loop_backedge_variant_decreases"]
+    },
+    {
+      "id": "lemma-utf8-dfa",
+      "module": "VerifiedWasmLemmas.Utf8Dfa",
+      "path": "lemmas/src/Utf8Dfa.antt",
+      "author": "inescz-cyber",
+      "status": "proved_swarm",
+      "exports": ["utf8_go_ascii"]
     }
   ]
 }
