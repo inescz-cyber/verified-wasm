@@ -239,7 +239,7 @@ tk_next raw zero i b fnd =
 tk_next [] (suc next) i b fnd = absurd (grind only fnd)
 tk_next (x ∷ raw) (suc next) i b fnd =
   let step : suc next + i ≡ suc (next + i) = omega in tk_next raw next i b (rw step at fnd)
-pub abbrev proofs.Invariants : Type 0
+abbrev pub proofs.Invariants : Type 0
 proofs.Invariants = dni {𝓁}
 pub inv_ref : Type 0
 inv_ref = proofs.Invariants
