@@ -142,7 +142,7 @@ pub v_some : (raw : List ℕ) (pos len next : ℕ) → UlebAt 5 32 raw pos (some
 unfolding du32
 v_some raw pos len next at fits valid =
   let (tail,dec,neq,aft,ins) = at.0 len next refl in let leq : lg tail ≡ lg (at.0 len next refl).0 = refl in let tlen : lg tail ≡ lg raw - next = omega only(neq,aft,ins,leq) in (λ name nxt is.
-   let d = dsfx 5 32 (map (λ b. b # 8) (drop pos raw)) len tail dec in let k = d.0.0 in let teq = d.0.1 in let kle = d.1 in
+   let d = dsfx 5 32 (map (λ b. b # 8) (drop pos raw)) len tail dec in let k = d.0 in let teq = d.1.0 in let kle = d.1.1 in
    let kl : lg tail ≡ lg raw - pos - k = grind only(teq,lmap,len_drop,aft,ins,kle,neq) in
    let ke : k ≡ next - pos = omega only(tlen,kl,aft,ins,kle) in
    let nl : lg name ≡ len = grind only(is,fits,ltake,len_drop,ins) in
