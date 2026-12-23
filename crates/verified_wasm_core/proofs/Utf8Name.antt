@@ -49,25 +49,25 @@ unfolding decode_uleb_bounded
 nx_byte fuel rem b more large byte room =
   rw (byte_value b byte, Nat.ble_of_le 128 b large, not_ble rem 7 room) refl
 pub drop_here : (raw : List ℕ) (pos b : ℕ) → get_elem? raw pos ≡ some b → drop pos raw ≡ b ∷ drop (suc pos) raw
-drop_here [] pos b found = absurd (grind only found)
-drop_here (x ∷ raw) zero b found = grind only found
-drop_here (x ∷ raw) (suc pos) b found = drop_here raw pos b found
+drop_here [] pos b fnd = absurd (grind only fnd)
+drop_here (x ∷ raw) zero b fnd = grind only fnd
+drop_here (x ∷ raw) (suc pos) b fnd = drop_here raw pos b fnd
 pub length_map : {A B : Type 0} (f : A → B) (xs : List A) → length (map f xs) ≡ length xs
 length_map f [] = refl
 length_map f (x ∷ xs) = ap suc (length_map f xs)
 pub len_drop : (raw : List ℕ) (pos : ℕ) → pos ≤ length raw → length (drop pos raw) ≡ length raw - pos
 len_drop [] zero _ = refl
-len_drop [] (suc pos) inside = absurd (omega only inside)
+len_drop [] (suc pos) ins = absurd (omega only ins)
 len_drop (x ∷ raw) zero _ = grind
-len_drop (x ∷ raw) (suc pos) inside = len_drop raw pos (omega only inside) ∙ omega only inside
+len_drop (x ∷ raw) (suc pos) ins = len_drop raw pos (omega only ins) ∙ omega only ins
 abbrev pub suffix : List ℕ → ℕ → List Byte
 suffix raw pos = map (λ b. b # 8) (drop pos raw)
 pub suf_next : (raw : List ℕ) (pos b : ℕ) → get_elem? raw pos ≡ some b
   → suffix raw pos ≡ b # 8 ∷ suffix raw (pos + 1)
-suf_next raw pos b found = grind only (drop_here raw pos b found)
+suf_next raw pos b fnd = grind only (drop_here raw pos b fnd)
 pub length_suffix : (raw : List ℕ) (pos : ℕ) → pos ≤ length raw
   → length (suffix raw pos) ≡ length raw - pos
-length_suffix raw pos inside = length_map (λ b. b # 8) (drop pos raw) ∙ len_drop raw pos inside
+length_suffix raw pos ins = length_map (λ b. b # 8) (drop pos raw) ∙ len_drop raw pos ins
 pub a_none : (fuel rem : ℕ) (raw : List ℕ) (pos : ℕ)
   → decode_uleb_bounded fuel rem (suffix raw pos) ≡ none
   → UlebAt fuel rem raw pos none
@@ -82,30 +82,30 @@ unfolding decode_uleb_bounded
 no_fuel rem bytes = refl
 pub a_large : (fuel rem : ℕ) (raw : List ℕ) (pos b : ℕ) → get_elem? raw pos ≡ some b
   → b < 128 → 2 ^ rem ≤ b → UlebAt (suc fuel) rem raw pos none
-a_large fuel rem raw pos b found small large =
-  let value : decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ none =
-    rw (suf_next raw pos b found) (last_byte_large fuel rem b (suffix raw (pos + 1)) small large) in
-  a_none (suc fuel) rem raw pos value
+a_large fuel rem raw pos b fnd small large =
+  let val : decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ none =
+    rw (suf_next raw pos b fnd) (last_byte_large fuel rem b (suffix raw (pos + 1)) small large) in
+  a_none (suc fuel) rem raw pos val
 pub a_short : (fuel rem : ℕ) (raw : List ℕ) (pos b : ℕ) → get_elem? raw pos ≡ some b
   → 128 ≤ b → b < 256 → rem ≤ 7 → UlebAt (suc fuel) rem raw pos none
-a_short fuel rem raw pos b found large byte short =
-  let value : decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ none =
-    rw (suf_next raw pos b found) (no_room fuel rem b (suffix raw (pos + 1)) large byte short) in
-  a_none (suc fuel) rem raw pos value
+a_short fuel rem raw pos b fnd large byte short =
+  let val : decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ none =
+    rw (suf_next raw pos b fnd) (no_room fuel rem b (suffix raw (pos + 1)) large byte short) in
+  a_none (suc fuel) rem raw pos val
 pub a_last : (fuel rem : ℕ) (raw : List ℕ) (pos b : ℕ) → get_elem? raw pos ≡ some b
   → b < 128 → b < 2 ^ rem → pos < length raw
   → UlebAt (suc fuel) rem raw pos (some (b, pos + 1))
-a_last fuel rem raw pos b found small fits inside =
-  let value : decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ some (b, suffix raw (pos + 1)) =
-    rw (suf_next raw pos b found) (last_byte fuel rem b (suffix raw (pos + 1)) small fits) in
-  let next_eq : pos + 1 ≡ length raw - length (suffix raw (pos + 1)) =
-    rw (length_suffix raw (pos + 1) (omega only inside)) (omega only inside) in
+a_last fuel rem raw pos b fnd small fits ins =
+  let val : decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ some (b, suffix raw (pos + 1)) =
+    rw (suf_next raw pos b fnd) (last_byte fuel rem b (suffix raw (pos + 1)) small fits) in
+  let neq : pos + 1 ≡ length raw - length (suffix raw (pos + 1)) =
+    rw (length_suffix raw (pos + 1) (omega only ins)) (omega only ins) in
   (λ n next is.
      let n_eq : n ≡ b = cc only is in
-     let next_eq2 : next ≡ pos + 1 = cc only is in
-     (suffix raw (pos + 1), cc only (n_eq, value), cc only (next_eq2, next_eq),
-      omega only (next_eq2, inside), omega only (next_eq2, inside)),
-   λ n tail is. cc only (is, value, next_eq))
+     let neq2 : next ≡ pos + 1 = cc only is in
+     (suffix raw (pos + 1), cc only (n_eq, val), cc only (neq2, neq),
+      omega only (neq2, ins), omega only (neq2, ins)),
+   λ n tail is. cc only (is, val, neq))
 abbrev pub wrap : ℕ → Option (ℕ × List Byte) → Option (ℕ × List Byte)
 wrap b = elim [ none ↦ none | some (hi, tail) ↦ some (b % 128 + 128 * hi, tail) ]
 abbrev pub lift_at : ℕ → Option (ℕ × ℕ) → Option (ℕ × ℕ)
@@ -120,13 +120,13 @@ pub st_some : (fuel rem : ℕ) (raw : List ℕ) (pos b : ℕ)
     × (decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ some (n, tail))
     × (next ≡ length raw - length tail) × (pos < next) × (next ≤ length raw)
 unfolding wrap lift_at
-st_some fuel rem raw pos b inner none inner_at outer_eq inner_eq n next is =
+st_some fuel rem raw pos b inner none inner_at oeq ieq n next is =
   absurd (cc only is)
-st_some fuel rem raw pos b inner (some (hi, nxt)) inner_at outer_eq inner_eq n next is =
-  let (tail, decoded, next_eq, after, inside) = inner_at.0 hi nxt refl in
-  let next_eq2 : next ≡ nxt = cc only is in
-  (tail, cc only (is, decoded, inner_eq, outer_eq), cc only (is, next_eq),
-   omega only (next_eq2, after), omega only (next_eq2, inside))
+st_some fuel rem raw pos b inner (some (hi, nxt)) inner_at oeq ieq n next is =
+  let (tail, dec, neq, aft, ins) = inner_at.0 hi nxt refl in
+  let neq2 : next ≡ nxt = cc only is in
+  (tail, cc only (is, dec, ieq, oeq), cc only (is, neq),
+   omega only (neq2, aft), omega only (neq2, ins))
 pub st_none : (fuel rem : ℕ) (raw : List ℕ) (pos b : ℕ)
   (inner : Option (ℕ × List Byte)) (result : Option (ℕ × ℕ))
   → UlebAt fuel (rem - 7) raw (pos + 1) result
@@ -136,21 +136,21 @@ pub st_none : (fuel rem : ℕ) (raw : List ℕ) (pos b : ℕ)
   → decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ some (n, tail)
   → lift_at b result ≡ some (n, length raw - length tail)
 unfolding wrap lift_at
-st_none fuel rem raw pos b none result inner_at outer_eq inner_eq n tail decoded =
-  absurd (cc only (decoded, outer_eq))
-st_none fuel rem raw pos b (some (hi, tail2)) result inner_at outer_eq inner_eq n tail decoded =
+st_none fuel rem raw pos b none result inner_at oeq ieq n tail dec =
+  absurd (cc only (dec, oeq))
+st_none fuel rem raw pos b (some (hi, tail2)) result inner_at oeq ieq n tail dec =
   let inner_is : result ≡ some (hi, length raw - length tail2) =
-    inner_at.1 hi tail2 (cc only inner_eq) in
-  cc only (decoded, outer_eq, inner_is)
+    inner_at.1 hi tail2 (cc only ieq) in
+  cc only (dec, oeq, inner_is)
 pub st_at : (fuel rem : ℕ) (raw : List ℕ) (pos b : ℕ)
   (inner : Option (ℕ × List Byte)) (result : Option (ℕ × ℕ))
   → UlebAt fuel (rem - 7) raw (pos + 1) result
   → decode_uleb_bounded (suc fuel) rem (suffix raw pos) ≡ wrap b inner
   → inner ≡ decode_uleb_bounded fuel (rem - 7) (suffix raw (pos + 1))
   → UlebAt (suc fuel) rem raw pos (lift_at b result)
-st_at fuel rem raw pos b inner result inner_at outer_eq inner_eq =
-  (st_some fuel rem raw pos b inner result inner_at outer_eq inner_eq,
-   st_none fuel rem raw pos b inner result inner_at outer_eq inner_eq)
+st_at fuel rem raw pos b inner result inner_at oeq ieq =
+  (st_some fuel rem raw pos b inner result inner_at oeq ieq,
+   st_none fuel rem raw pos b inner result inner_at oeq ieq)
 pub power_step : (rem : ℕ) → 7 < rem → 2 ^ rem ≡ 128 * 2 ^ (rem - 7)
 power_step rem room =
   let split : rem ≡ 7 + (rem - 7) = omega only room in
@@ -178,10 +178,10 @@ in_word rem b high room word below =
   omega only (bits, whole)
 pub sl_next : (raw : List ℕ) (pos end b : ℕ) → pos < end → get_elem? raw pos ≡ some b
   → take (end - pos) (drop pos raw) ≡ b ∷ take (end - (pos + 1)) (drop (pos + 1) raw)
-sl_next raw pos end b before found =
+sl_next raw pos end b before fnd =
   let count : end - pos ≡ suc (end - (pos + 1)) = omega only before in
   let next : pos + 1 ≡ suc pos = omega in
-  rw (count, drop_here raw pos b found, next) refl
+  rw (count, drop_here raw pos b fnd, next) refl
 pub slice_empty : (raw : List ℕ) (pos : ℕ) → take (pos - pos) (drop pos raw) ≡ []
 slice_empty raw pos = let z : pos - pos ≡ 0 = omega in rw z refl
 pub v_some : (raw : List ℕ) (pos len next : ℕ)
@@ -190,49 +190,49 @@ pub v_some : (raw : List ℕ) (pos len next : ℕ)
   → utf8_valid (take len (drop next raw)) ≡ true
   → ValidUtf8NameSlice raw pos (some (take len (drop next raw), next + len))
 v_some raw pos len next at fits valid =
-  let (tail, decoded, next_eq, after, inside) = at.0 len next refl in
-  let len_eq : length tail ≡ length (at.0 len next refl).0 = refl in
-  let tail_len : length tail ≡ length raw - next = omega only (next_eq, after, inside, len_eq) in
+  let (tail, dec, neq, aft, ins) = at.0 len next refl in
+  let leq : length tail ≡ length (at.0 len next refl).0 = refl in
+  let tlen : length tail ≡ length raw - next = omega only (neq, aft, ins, leq) in
   (λ name nxt is.
-     (len, tail, decoded, cc only (is, next_eq, len_eq), cc only (is, next_eq, len_eq), omega only (fits, tail_len), cc only (is, valid)),
-   λ len2 tail2 decoded2 fits2 valid2. cc only (decoded, decoded2, next_eq, len_eq, valid, valid2),
+     (len, tail, dec, cc only (is, neq, leq), cc only (is, neq, leq), omega only (fits, tlen), cc only (is, valid)),
+   λ len2 tail2 decoded2 fits2 valid2. cc only (dec, decoded2, neq, leq, valid, valid2),
    λ is. absurd (cc only is))
 pub valid_none_uleb : (raw : List ℕ) (pos : ℕ)
   → UlebAt 5 32 raw pos none
   → ValidUtf8NameSlice raw pos none
 valid_none_uleb raw pos at =
   (λ name nxt is. absurd (cc only is),
-   λ len tail decoded fits valid. absurd (cc only (at.1 len tail decoded)),
-   λ is len tail decoded. absurd (cc only (at.1 len tail decoded)))
+   λ len tail dec fits valid. absurd (cc only (at.1 len tail dec)),
+   λ is len tail dec. absurd (cc only (at.1 len tail dec)))
 pub v_nlen : (raw : List ℕ) (pos len next : ℕ)
   → UlebAt 5 32 raw pos (some (len, next))
   → length raw - next < len
   → ValidUtf8NameSlice raw pos none
 v_nlen raw pos len next at over =
-  let (tail, decoded, next_eq, after, inside) = at.0 len next refl in
-  let len_eq : length tail ≡ length (at.0 len next refl).0 = refl in
-  let tail_len : length tail ≡ length raw - next = omega only (next_eq, after, inside, len_eq) in
+  let (tail, dec, neq, aft, ins) = at.0 len next refl in
+  let leq : length tail ≡ length (at.0 len next refl).0 = refl in
+  let tlen : length tail ≡ length raw - next = omega only (neq, aft, ins, leq) in
   (λ name nxt is. absurd (cc only is),
    λ len2 tail2 decoded2 fits2 valid2.
-     let same_len : len ≡ len2 = cc only (decoded, decoded2) in
-     let same_tail : length tail ≡ length tail2 = ap length (cc only (decoded, decoded2)) in
-     absurd (omega only (same_len, same_tail, tail_len, over, fits2)),
+     let slen : len ≡ len2 = cc only (dec, decoded2) in
+     let stail : length tail ≡ length tail2 = ap length (cc only (dec, decoded2)) in
+     absurd (omega only (slen, stail, tlen, over, fits2)),
    λ is len2 tail2 decoded2.
-     let same_len : len ≡ len2 = cc only (decoded, decoded2) in
-     let same_tail : length tail ≡ length tail2 = ap length (cc only (decoded, decoded2)) in
-     inl (omega only (same_len, same_tail, tail_len, over)))
+     let slen : len ≡ len2 = cc only (dec, decoded2) in
+     let stail : length tail ≡ length tail2 = ap length (cc only (dec, decoded2)) in
+     inl (omega only (slen, stail, tlen, over)))
 pub v_nutf : (raw : List ℕ) (pos len next : ℕ)
   → UlebAt 5 32 raw pos (some (len, next))
   → len ≤ length raw - next
   → utf8_valid (take len (drop next raw)) ≡ false
   → ValidUtf8NameSlice raw pos none
 v_nutf raw pos len next at fits invalid =
-  let (tail, decoded, next_eq, after, inside) = at.0 len next refl in
-  let len_eq : length tail ≡ length (at.0 len next refl).0 = refl in
-  let tail_len : length tail ≡ length raw - next = omega only (next_eq, after, inside, len_eq) in
+  let (tail, dec, neq, aft, ins) = at.0 len next refl in
+  let leq : length tail ≡ length (at.0 len next refl).0 = refl in
+  let tlen : length tail ≡ length raw - next = omega only (neq, aft, ins, leq) in
   (λ name nxt is. absurd (cc only is),
-   λ len2 tail2 decoded2 fits2 valid2. absurd (cc only (decoded, decoded2, next_eq, len_eq, invalid, valid2)),
-   λ is len2 tail2 decoded2. inr (cc only (decoded, decoded2, next_eq, len_eq, invalid)))
+   λ len2 tail2 decoded2 fits2 valid2. absurd (cc only (dec, decoded2, neq, leq, invalid, valid2)),
+   λ is len2 tail2 decoded2. inr (cc only (dec, decoded2, neq, leq, invalid)))
 pub drop_all : (raw : List ℕ) (pos : ℕ) → length raw ≤ pos → drop pos raw ≡ []
 drop_all [] zero _ = refl
 drop_all [] (suc pos) _ = refl
@@ -367,17 +367,17 @@ decoder-utf8_step-returns it =
     (grind it.if-need-ne0.is)
 pub tk_suc : (xs : List ℕ) (i b : ℕ) → get_elem? xs i ≡ some b
   → take (suc i) xs ≡ take i xs ++ [ b ]
-tk_suc [] i b found = absurd (grind only found)
-tk_suc (x ∷ xs) zero b found = grind only found
-tk_suc (x ∷ xs) (suc i) b found = ap (λ ys. x ∷ ys) (tk_suc xs i b found)
+tk_suc [] i b fnd = absurd (grind only fnd)
+tk_suc (x ∷ xs) zero b fnd = grind only fnd
+tk_suc (x ∷ xs) (suc i) b fnd = ap (λ ys. x ∷ ys) (tk_suc xs i b fnd)
 pub tk_next : (raw : List ℕ) (next i b : ℕ) → get_elem? raw (next + i) ≡ some b
   → take (suc i) (drop next raw) ≡ take i (drop next raw) ++ [ b ]
-tk_next raw zero i b found =
-  let z : 0 + i ≡ i = omega in tk_suc raw i b (rw z at found)
-tk_next [] (suc next) i b found = absurd (grind only found)
-tk_next (x ∷ raw) (suc next) i b found =
+tk_next raw zero i b fnd =
+  let z : 0 + i ≡ i = omega in tk_suc raw i b (rw z at fnd)
+tk_next [] (suc next) i b fnd = absurd (grind only fnd)
+tk_next (x ∷ raw) (suc next) i b fnd =
   let step : suc next + i ≡ suc (next + i) = omega in
-  tk_next raw next i b (rw step at found)
+  tk_next raw next i b (rw step at fnd)
 pub decoder-decode_name-loop-i-preserved : needs.decoder-decode_name-loop-i-preserved-goal
 decoder-decode_name-loop-i-preserved it =
   let inv = it.loop-i.invariant in
