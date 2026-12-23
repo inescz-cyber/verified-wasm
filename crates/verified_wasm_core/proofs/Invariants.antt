@@ -1,12 +1,16 @@
 from RattleGenerated.Prelude use ThisTarget
-mod Invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌
 from RattleGenerated.Prelude use drop, length, take, ◌≡◌
 from Rattle.verified_wasm_core.crate.given use decoder-decode_name-given
+use Rattle.verified_wasm_core.crate.needs {𝓁} as needs
 
 abbrev pub decoder-decode_name : decoder-decode_name-given {𝓁, _}
 decoder-decode_name = record {
   loop-i = λ now. (now.name ≡ take now.i (drop now.next now.bytes.now))
     × (now.i ≤ now.len) × (now.next + now.len ≤ length now.bytes.now);
 }
+
+pub loop_i_preserved_goal : Type 0
+loop_i_preserved_goal = needs.decoder-decode_name-loop-i-preserved-goal
