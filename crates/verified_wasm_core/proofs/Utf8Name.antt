@@ -453,4 +453,4 @@ decoder-decode_name-loop-i-preserved it =
        take_next it.args.bytes.now it.in-Some.field-0.1 it.loop-i.i it.element-bytes.value it.element-bytes.is,
        i_suc),
      omega only (it.loop-i-test.is, it.i.is),
-     inv.1.1)
+     inv.2)
