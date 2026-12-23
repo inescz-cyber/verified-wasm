@@ -239,10 +239,8 @@ tk_next raw zero i b fnd =
 tk_next [] (suc next) i b fnd = absurd (grind only fnd)
 tk_next (x ∷ raw) (suc next) i b fnd =
   let step : suc next + i ≡ suc (next + i) = omega in tk_next raw next i b (rw step at fnd)
-abbrev pub proofs.Invariants : Type 0
-proofs.Invariants = dni {𝓁}
 pub inv_ref : Type 0
-inv_ref = proofs.Invariants
+inv_ref = let proofs = record { Invariants = dni {𝓁} } in proofs.Invariants
 pub decoder-decode_name-loop-i-preserved : needs.decoder-decode_name-loop-i-preserved-goal
 decoder-decode_name-loop-i-preserved it =
   let inv = it.loop-i.invariant in let i_suc : it.i.result ≡ suc it.loop-i.i = omega only it.i.is in (cc only(it.push.ensures.value,inv.0,tk_next it.args.bytes.now it.in-Some.field-0.1 it.loop-i.i it.element-bytes.value it.element-bytes.is,i_suc),omega only(it.loop-i-test.is,it.i.is),inv.2)
