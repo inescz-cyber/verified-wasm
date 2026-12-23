@@ -431,13 +431,13 @@ decoder-utf8_step-returns it =
 
 -- Goal answer: decode_name name-building loop invariant preserved.
 pub take_succ : (xs : List ℕ) (i b : ℕ) → get_elem? xs i ≡ some b
-    → take (suc i) xs ≡ take i xs ++ [b]
+    → take (suc i) xs ≡ take i xs ++ [ b ]
 take_succ [] i b found = absurd (grind only found)
 take_succ (x ∷ xs) zero b found = grind only found
 take_succ (x ∷ xs) (suc i) b found = ap (λ ys. x ∷ ys) (take_succ xs i b found)
 
 pub take_next : (raw : List ℕ) (next i b : ℕ) → get_elem? raw (next + i) ≡ some b
-    → take (suc i) (drop next raw) ≡ take i (drop next raw) ++ [b]
+    → take (suc i) (drop next raw) ≡ take i (drop next raw) ++ [ b ]
 take_next raw zero i b found =
     let z : 0 + i ≡ i = omega in take_succ raw i b (rw z at found)
 take_next [] (suc next) i b found = absurd (grind only found)
