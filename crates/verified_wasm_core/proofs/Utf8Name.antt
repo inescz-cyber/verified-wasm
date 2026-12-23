@@ -188,7 +188,7 @@ pub slice_empty : (raw : List ℕ) (pos : ℕ) → take (pos - pos) (drop pos ra
 slice_empty raw pos = let z : pos - pos ≡ 0 = omega in rw z refl
 pub ascii_valid_cons : (b : ℕ) (rest : List ℕ)
   → b < 128 → utf8_valid (b ∷ rest) ≡ utf8_valid rest
-ascii_valid_cons b rest small = utf8_go_ascii b rest 128 191 small
+ascii_valid_cons b rest small = utf8_go_ascii b rest 128 191 (omega only) (omega only) small
 pub v_some : (raw : List ℕ) (pos len next : ℕ)
   → UlebAt 5 32 raw pos (some (len, next))
   → len ≤ length raw - next

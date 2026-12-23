@@ -1,7 +1,7 @@
 -- Well-formed UTF-8 (RFC 3629) one-byte DFA shared by name decoding.
 from X86.Base.Prelude use ◌<ᵇ◌, ◌≤ᵇ◌
 from X86.Init use
-    Bool, List, Nat, [], eqNat, false, if◌then◌else◌, ◌&&◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌
+    Bool, List, Nat, [], eqNat, false, if◌then◌else◌, ◌&&◌, ◌-◌, ◌<◌, ◌≤◌, ◌∷◌, ◌≡◌
 
 -- Well-formed UTF-8 (RFC 3629): one-byte DFA, state (need, lo, hi) is the
 -- remaining continuation count and the range allowed for the next byte.
@@ -32,5 +32,8 @@ utf8_valid xs = utf8_go 0 128 191 xs
 
 -- An ASCII byte keeps the DFA in the ground state for the remaining bytes.
 pub utf8_go_ascii : (b : Nat) (rest : List Nat) (lo hi : Nat)
-  → b < 128 → utf8_go 0 lo hi (b ∷ rest) ≡ utf8_go 0 128 191 rest
-utf8_go_ascii b rest lo hi small = grind only small
+  → lo ≤ 128 → 191 ≤ hi → b < 128
+  → utf8_go 0 lo hi (b ∷ rest) ≡ utf8_go 0 128 191 rest
+utf8_go_ascii b rest lo hi lo_bound hi_bound small =
+  let inb : (b <ᵇ 128) ≡ true = grind only (small, lo_bound, hi_bound) in
+  grind only (small, inb)
