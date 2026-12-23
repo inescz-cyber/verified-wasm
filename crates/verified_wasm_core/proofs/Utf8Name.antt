@@ -2,7 +2,7 @@ from RattleGenerated.Prelude use ThisTarget, ◌++◌
 mod Utf8Name {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.verified_wasm_core.crate.needs {𝓁} as needs
-from Rattle.verified_wasm_core.crate.proofs.invariants use decoder-decode_name as decode_name_invariants
+from Rattle.verified_wasm_core.crate.proofs.Invariants use decoder-decode_name as decode_name_invariants
 from Rattle.verified_wasm_core.specs.Utf8Name use UlebAt, ValidUtf8NameSlice
 from VerifiedWasmLemmas.Utf8Dfa use utf8_go as ug, utf8_valid as uv, utf8_go_ascii as uga
 from VerifiedWasmSpec.Validation use decode_uleb32 as du32, decode_uleb_bounded as dub
@@ -18,7 +18,9 @@ from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 pub not_ble : (a b : ℕ) → b < a → Nat.ble a b ≡ false
 not_ble a b above = go (Nat.ble a b) refl where
-  go : (way : Bool) → Nat.ble a b ≡ way → Nat.ble a b ≡ false go true is = absurd (omega (Nat.le_of_ble a b is, above)) go false is = is
+  go : (way : Bool) → Nat.ble a b ≡ way → Nat.ble a b ≡ false
+  go true is = absurd (omega (Nat.le_of_ble a b is, above))
+  go false is = is
 pub byte_value : (b : ℕ) → b < 256 → BitVec.toNat (b # 8) ≡ b
 byte_value b small = BitVec.toNat_ofNat 8 b ∙ (grind only small)
 pub last_byte : (fuel rem b : ℕ) (more : List Byte) → b < 128 → b < 2 ^ rem → dub (suc fuel) rem (b # 8 ∷ more) ≡ some (b, more)
